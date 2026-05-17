@@ -1,0 +1,4 @@
+* 757d8c3 feat: agregar soporte de teclado y función porcentaje
+* 8664896 feat: agregar calculadora con funciones básicas
+* 7d463cc docs: agregar fecha al archivo de presentación
+* 7b99a0d feat: agregar presentación del estudiante
