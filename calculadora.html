@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculadora</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;600&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --panel: #1a1a1a;
+      --border: #2e2e2e;
+      --accent: #c8f135;
+      --text: #e8e8e8;
+      --muted: #555;
+      --btn-bg: #222;
+      --btn-hover: #2e2e2e;
+      --btn-op: #1e2a10;
+      --btn-op-hover: #2a3a18;
+      --btn-eq: #c8f135;
+      --btn-eq-text: #0d0d0d;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Barlow', sans-serif;
+    }
+
+    .calculator {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      width: 320px;
+      box-shadow: 0 0 60px rgba(200, 241, 53, 0.05);
+    }
+
+    .display {
+      background: #111;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .display .expression {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 18px;
+      word-break: break-all;
+    }
+
+    .display .result {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 36px;
+      color: var(--text);
+      word-break: break-all;
+      transition: color 0.15s;
+    }
+
+    .display .result.accent { color: var(--accent); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 18px;
+      padding: 18px 0;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.08s, box-shadow 0.12s;
+      user-select: none;
+    }
+
+    button:hover  { background: var(--btn-hover); }
+    button:active { transform: scale(0.94); }
+
+    button.op {
+      background: var(--btn-op);
+      color: var(--accent);
+      border-color: #2e3d10;
+    }
+    button.op:hover { background: var(--btn-op-hover); }
+
+    button.eq {
+      background: var(--accent);
+      color: var(--btn-eq-text);
+      border-color: var(--accent);
+      font-weight: 600;
+      font-size: 22px;
+    }
+    button.eq:hover { background: #d4f54a; box-shadow: 0 0 20px rgba(200,241,53,0.3); }
+
+    button.clear { color: #ff6b6b; border-color: #3a1a1a; background: #1e1010; }
+    button.clear:hover { background: #2a1414; }
+
+    button.zero { grid-column: span 2; }
+
+    .label {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+<div class="calculator">
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+  </div>
+  <div class="grid">
+    <button class="clear" onclick="limpiar()">AC</button>
+    <button class="op"    onclick="toggleSigno()">+/-</button>
+    <button class="op"    onclick="porcentaje()">%</button>
+    <button class="op"    onclick="agregarOperador('/')">÷</button>
+
+    <button onclick="agregarDigito('7')">7</button>
+    <button onclick="agregarDigito('8')">8</button>
+    <button onclick="agregarDigito('9')">9</button>
+    <button class="op" onclick="agregarOperador('*')">×</button>
+
+    <button onclick="agregarDigito('4')">4</button>
+    <button onclick="agregarDigito('5')">5</button>
+    <button onclick="agregarDigito('6')">6</button>
+    <button class="op" onclick="agregarOperador('-')">−</button>
+
+    <button onclick="agregarDigito('1')">1</button>
+    <button onclick="agregarDigito('2')">2</button>
+    <button onclick="agregarDigito('3')">3</button>
+    <button class="op" onclick="agregarOperador('+')">+</button>
+
+    <button class="zero" onclick="agregarDigito('0')">0</button>
+    <button onclick="agregarPunto()">.</button>
+    <button class="eq" onclick="calcular()">=</button>
+  </div>
+  <div class="label">Calculadora JS</div>
+</div>
+
+<script>
+  // ─── Estado ───────────────────────────────────────────────────────────────
+  let expresion = '';
+  let resultado = '0';
+  let calculado  = false;
+
+  // ─── Actualiza pantalla ───────────────────────────────────────────────────
+  function actualizarPantalla() {
+    document.getElementById('expression').textContent = expresion;
+    document.getElementById('result').textContent     = resultado;
+  }
+
+  // ─── Agrega un dígito ─────────────────────────────────────────────────────
+  function agregarDigito(digito) {
+    if (calculado) { expresion = ''; calculado = false; }
+    if (resultado === '0' && digito !== '.') resultado = '';
+    resultado += digito;
+    expresion += digito;
+    actualizarPantalla();
+  }
+
+  // ─── Punto decimal ───────────────────────────────────────────────────────
+  function agregarPunto() {
+    // Obtiene el último número en la expresión
+    const partes = expresion.split(/[\+\-\*\/]/);
+    const ultimo = partes[partes.length - 1];
+    if (ultimo.includes('.')) return;
+    if (calculado) { expresion = '0'; resultado = '0'; calculado = false; }
+    if (resultado === '') resultado = '0';
+    resultado  += '.';
+    expresion  += '.';
+    actualizarPantalla();
+  }
+
+  // ─── Agrega operador ─────────────────────────────────────────────────────
+  function agregarOperador(op) {
+    calculado = false;
+    const ultimo = expresion.slice(-1);
+    if (['+','-','*','/'].includes(ultimo)) {
+      expresion = expresion.slice(0, -1) + op;
+    } else {
+      expresion += op;
+    }
+    resultado = '';
+    actualizarPantalla();
+  }
+
+  // ─── Calcula el resultado ─────────────────────────────────────────────────
+  function calcular() {
+    if (!expresion) return;
+    try {
+      const res = Function('"use strict"; return (' + expresion + ')')();
+      const redondeado = parseFloat(res.toFixed(10));
+      document.getElementById('result').classList.add('accent');
+      resultado  = String(redondeado);
+      expresion  = expresion + ' =';
+      calculado  = true;
+      setTimeout(() => document.getElementById('result').classList.remove('accent'), 600);
+    } catch {
+      resultado = 'Error';
+      expresion = '';
+    }
+    actualizarPantalla();
+  }
+
+  // ─── Limpiar todo ─────────────────────────────────────────────────────────
+  function limpiar() {
+    expresion = '';
+    resultado = '0';
+    calculado = false;
+    actualizarPantalla();
+  }
+
+  // ─── Cambiar signo ────────────────────────────────────────────────────────
+  function toggleSigno() {
+    if (!resultado || resultado === '0') return;
+    resultado = resultado.startsWith('-')
+      ? resultado.slice(1)
+      : '-' + resultado;
+    expresion = resultado;
+    actualizarPantalla();
+  }
+
+  // ─── Porcentaje ───────────────────────────────────────────────────────────
+  function porcentaje() {
+    if (!resultado) return;
+    resultado = String(parseFloat(resultado) / 100);
+    expresion = resultado;
+    actualizarPantalla();
+  }
+
+  // ─── Teclado físico ───────────────────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if ('0123456789'.includes(e.key)) agregarDigito(e.key);
+    else if (e.key === '.')  agregarPunto();
+    else if (['+','-','*','/'].includes(e.key)) agregarOperador(e.key);
+    else if (e.key === 'Enter' || e.key === '=') calcular();
+    else if (e.key === 'Escape') limpiar();
+    else if (e.key === 'Backspace') {
+      expresion = expresion.slice(0, -1);
+      resultado = expresion || '0';
+      actualizarPantalla();
+    }
+  });
+</script>
+</body>
+</html>
