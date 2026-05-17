@@ -2,4 +2,4 @@ Nombre: Juan David
 Programa: Ingeniería en Sistemas
 Lenguaje elegido: JavaScript y HTML
 Descripción del proyecto: Calculadora web con operaciones básicas (suma, resta, multiplicación, división, porcentaje y cambio de signo). Incluye soporte para teclado físico y pantalla con historial de expresión.
-Fecha: Mayo 2025
+Fecha: 16 de mayo del 2026
